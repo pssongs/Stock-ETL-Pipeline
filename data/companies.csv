@@ -1,0 +1,36 @@
+ticker,company_name,sector
+AAPL,Apple,Technology
+MSFT,Microsoft,Technology
+NVDA,NVIDIA,Technology
+META,Meta Platforms,Technology
+ORCL,Oracle,Technology
+JPM,JPMorgan Chase,Financials
+BAC,Bank of America,Financials
+WFC,Wells Fargo,Financials
+GS,Goldman Sachs,Financials
+MS,Morgan Stanley,Financials
+JNJ,Johnson & Johnson,Healthcare
+PFE,Pfizer,Healthcare
+MRK,Merck,Healthcare
+ABBV,AbbVie,Healthcare
+UNH,UnitedHealth Group,Healthcare
+XOM,Exxon Mobil,Energy
+CVX,Chevron,Energy
+COP,ConocoPhillips,Energy
+SLB,Schlumberger,Energy
+EOG,EOG Resources,Energy
+AMZN,Amazon,Consumer Discretionary
+TSLA,Tesla,Consumer Discretionary
+HD,Home Depot,Consumer Discretionary
+MCD,McDonald's,Consumer Discretionary
+NKE,Nike,Consumer Discretionary
+KO,Coca-Cola,Consumer Staples
+PEP,PepsiCo,Consumer Staples
+PG,Procter & Gamble,Consumer Staples
+COST,Costco,Consumer Staples
+WMT,Walmart,Consumer Staples
+BA,Boeing,Industrials
+CAT,Caterpillar,Industrials
+GE,GE Aerospace,Industrials
+RTX,RTX Corporation,Industrials
+UNP,Union Pacific,Industrials
