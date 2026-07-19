@@ -23,7 +23,29 @@ CREATE TABLE IF NOT EXISTS daily_prices(
 )
 '''
 
-insert_company = '''
+insert_daily_prices_sql = '''
+    INSERT INTO daily_prices(
+        company_id,
+        trade_date,
+        open_price,
+        high_price,
+        low_price,
+        close_price,
+        volume
+    ) VALUES(
+        :company_id,
+        :trade_date,
+        :open_price,
+        :high_price,
+        :low_price,
+        :close_price,
+        :volume
+        )
+    ON CONFLICT (company_id,trade_date) DO NOTHING
+    RETURNING (company_id,trade_date)
+'''
+
+insert_company_sql = '''
 INSERT INTO companies(
     ticker,
     company_name,
@@ -36,4 +58,8 @@ INSERT INTO companies(
 
 ON CONFLICT (ticker) DO NOTHING
 RETURNING company_id
+'''
+
+get_companies_sql = '''
+    SELECT company_id, ticker FROM companies
 '''

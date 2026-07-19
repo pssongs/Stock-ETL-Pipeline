@@ -1,0 +1,116 @@
+import requests
+import logging 
+import time
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from config import API_KEY
+from database import create_db_engine
+from sql import (get_companies_sql, insert_daily_prices_sql)
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s: %(message)s"
+)
+
+def get_companies(conn) -> list:
+    result = conn.execute(text(get_companies_sql))
+    return result.mappings().all()
+
+def fetch_daily_price(ticker:str) -> dict:
+    MAX_RETRIES = 3
+
+    params = {
+        "symbol": ticker,
+        "interval": "1day",
+        "apikey": API_KEY
+    }
+
+    for attempt in range(1,MAX_RETRIES+1):
+        response = requests.get("https://api.twelvedata.com/time_series?", params = params)
+
+        if response.status_code == 429:
+            if attempt < MAX_RETRIES:
+                logging.warning(f'Attempt {attempt}. API request limit has been reached. Trying again in 60 seconds...')
+                time.sleep(60)
+                continue
+            else:
+                logging.error(f'{MAX_RETRIES} Unsuccessful attempts for {ticker}.')
+                response.raise_for_status()
+            
+        
+        response.raise_for_status()
+        
+        return response.json()
+    
+def transform_daily_prices(response: dict, company_id: int) -> dict:
+    day_price = response['values'][0]
+
+    return {
+        "company_id": company_id,
+        "trade_date": day_price['datetime'],
+        "open_price": day_price['open'],
+        "high_price": day_price['high'],
+        "low_price": day_price['low'],
+        "close_price": day_price['close'],
+        "volume": day_price['volume']
+    }
+
+def insert_daily_prices(conn, params: dict) -> bool:
+    result = conn.execute(text(insert_daily_prices_sql), params)
+    return result.scalar() is not None
+
+def main(): 
+    logging.info('Starting ETL process...')
+
+    engine = create_db_engine()
+
+
+    with engine.begin() as conn:
+        companies = get_companies(conn)
+
+        total_companies = len(companies)
+        successful_inserts = 0
+        failed_inserts = 0
+        duplicate_observations = 0
+
+        for company in companies:
+            try:
+                company_id = company['company_id']
+                ticker = company['ticker']
+
+                daily_price = fetch_daily_price(ticker)
+                daily_price_param = transform_daily_prices(daily_price, company_id)
+
+                insert_result = insert_daily_prices(conn, daily_price_param)
+
+                if insert_result:
+                    logging.info(f"{ticker}: Successfully inserted observation for company_id {company_id}")
+                    successful_inserts += 1
+                else:
+                    logging.info(f"{ticker}: Observation already exists for that date. Skipping...")
+                    duplicate_observations += 1
+
+            except requests.exceptions.RequestException as e:
+                logging.error(f"API request failed for {ticker}: {e}")
+                failed_inserts += 1
+            
+            except KeyError as e:
+                print(daily_price)
+                raise
+            
+            except SQLAlchemyError as e:
+                logging.error(f"Database error for {ticker}: {e}")
+
+            except Exception:
+                logging.exception(f"Unexpected error for {ticker}")
+
+
+    logging.info(
+        f"ETL finished. Processed: {total_companies}, "
+        f"Inserted: {successful_inserts}, "
+        f"Duplicates: {duplicate_observations}, "
+        f"Failed Inserts: {failed_inserts}, "
+    )
+
+if __name__ == "__main__":
+    main()
