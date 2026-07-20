@@ -6,6 +6,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from config import API_KEY
 from database import create_db_engine
 from sql import (get_companies_sql, insert_daily_prices_sql)
+from config import BASE_URL
 
 logging.basicConfig(
     level=logging.INFO,
@@ -26,7 +27,7 @@ def fetch_daily_price(ticker:str) -> dict:
     }
 
     for attempt in range(1,MAX_RETRIES+1):
-        response = requests.get("https://api.twelvedata.com/time_series?", params = params)
+        response = requests.get(BASE_URL, params = params)
 
         if response.status_code == 429:
             if attempt < MAX_RETRIES:

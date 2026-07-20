@@ -1,0 +1,4 @@
+test cases:
+1. One regular valid api response. To see if the parameter for the insert comes out correctly
+2. One where the 'values' has changed
+3. if the "open" "close""volume" etc the name has changed 
