@@ -75,5 +75,3 @@ def test_fetch_daily_price():
                 "apikey": API_KEY
             }
         )
-
-    

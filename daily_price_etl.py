@@ -6,7 +6,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from config import API_KEY
 from database import create_db_engine
 from sql import (get_companies_sql, insert_daily_prices_sql)
-from config import BASE_URL
+from config import BASE_URL, MAX_RETRIES, SLEEP_TIME
 
 logging.basicConfig(
     level=logging.INFO,
@@ -18,8 +18,6 @@ def get_companies(conn) -> list:
     return result.mappings().all()
 
 def fetch_daily_price(ticker:str) -> dict:
-    MAX_RETRIES = 3
-
     params = {
         "symbol": ticker,
         "interval": "1day",
@@ -32,7 +30,7 @@ def fetch_daily_price(ticker:str) -> dict:
         if response.status_code == 429:
             if attempt < MAX_RETRIES:
                 logging.warning(f'Attempt {attempt}. API request limit has been reached. Trying again in 60 seconds...')
-                time.sleep(60)
+                time.sleep(SLEEP_TIME)
                 continue
             else:
                 logging.error(f'{MAX_RETRIES} Unsuccessful attempts for {ticker}.')
@@ -80,6 +78,12 @@ def main():
                 ticker = company['ticker']
 
                 daily_price = fetch_daily_price(ticker)
+                
+                if not daily_price.get('values'):
+                    logging.warning(f"API returned for ticker {ticker} has no values")
+                    failed_inserts += 1
+                    continue
+
                 daily_price_param = transform_daily_prices(daily_price, company_id)
 
                 insert_result = insert_daily_prices(conn, daily_price_param)
@@ -94,16 +98,15 @@ def main():
             except requests.exceptions.RequestException as e:
                 logging.error(f"API request failed for {ticker}: {e}")
                 failed_inserts += 1
-            
-            except KeyError as e:
-                print(daily_price)
-                raise
+        
             
             except SQLAlchemyError as e:
-                logging.error(f"Database error for {ticker}: {e}")
+                logging.exception(f"Database error for {ticker}: {e}")
+                failed_inserts += 1
 
             except Exception:
                 logging.exception(f"Unexpected error for {ticker}")
+                failed_inserts += 1
 
 
     logging.info(
