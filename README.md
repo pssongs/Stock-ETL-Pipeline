@@ -138,6 +138,11 @@ python -m pytest
 
 1. Clone the repository.
 2. Install dependencies from `requirements.txt`.
+
+```bash
+pip install -r requirements.txt
+```
+
 3. Configure the required environment variables.
 4. Run `seed_companies.py` to create the database schema and seed company data.
 5. Run `daily_price_etl.py` to execute the daily ETL process.
