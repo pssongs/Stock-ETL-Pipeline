@@ -1,7 +1,7 @@
 from daily_price_etl import transform_daily_prices, fetch_daily_price
 import pytest
 from unittest.mock import patch, MagicMock
-from config import API_KEY, BASE_URL
+from src.config import API_KEY, BASE_URL
 
 def test_transform_daily_prices_valid_response():
     response =  {
